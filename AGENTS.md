@@ -3796,6 +3796,39 @@ box is not a comparable number; token/cache/rate and correctness are.
 - `d4991d4` Add user turn lineage to evidence records (#116)
 - `d4ae03a` Add evidence lineage diagnostics (#115)
 
+## Inference-performance study (2026-12-01) — measurements only, NO production change
+
+Dell (Core Ultra 7 155H, WSL2, 31 GiB shared LPDDR), CPU only. External `llama-bench`
+(`~/llama.cpp` @259f2e2a5, NOT the vendored backend; it does not know `inkling2`), Qwen3-Coder-30B-A3B
+Q4_K_M, tg32/48 tok/s, n=2-4 runs. The host (WSL) is noisy: stddev up to +-3 tok/s at depth 0.
+
+- **KV quantization: no gain, do not enable.** Depth 6000, f16/f16 4.35; K q8_0 4.30 (no change);
+  V q8_0 3.29 (-24%, dequantization costs more than the bandwidth saved).
+- **Flash attention:** Orbit leaves `flash_attn_type=AUTO` (`llama_context_default_params`), which
+  resolves on. FA on vs off at depth 3000, 5 threads: 6.33 vs 5.62 (+13%). Already the default.
+- **Decode slows ~2.6-3.5x between depth 0 and 6000** on this MoE (11-15 -> 4.3 tok/s). Real, but
+  no cheap lever found; a typical Orbit CHAT turn is ~1k tokens deep, so it mainly hurts ANALYSIS.
+- **Threads / P-core pinning: INCONCLUSIVE, calibration left unchanged.** 5/6/8/12 threads and
+  `taskset` P-only/E-only gave rankings that flip between runs (best at depth 0: 8; at depth 3000:
+  12, 6.89+-0.27 vs 5.18-5.73) within the noise; the first configuration of a run pays a cold
+  page-in (2.24 tok/s artefact). This does NOT contradict the earlier Dell finding that more threads
+  hurt real turns (see `server_calibration.py`), which used cache-restored CHAT turns.
+- **NPU combined with CPU:** already closed by DELL-INTEL-NPU-BENCH-1 (shared memory bandwidth,
+  CPU decode halves). Nothing new.
+- **Inkling 2 Mini (IQ4_NL, 8 threads, ctx 8192):** prefill ~14 tok/s, decode ~5.2-5.5 tok/s.
+  Architecture (from the GGUF): 24 blocks, blocks 6-18 looped x3 -> 48 block passes per token,
+  128 experts / 8 used, expert FFN 1152, SWA 1024 on most layers. Expert weights ARE repacked
+  (`iq4_nl_8x8`, 10.9 GiB); only small/attention tensors are not. Estimated ~3 GB of weights read
+  per token because of the loop (~16 GB/s effective, comparable to Gemma/Qwen3-Coder on this host):
+  decode is bound by the 3x weight re-read, not by a missing kernel. The only large levers found are
+  model-changing (`loop.count` 3->2, `expert_used_count` 8->6): faster but they change the output
+  and were NOT evaluated for quality here.
+- **Literature (unverified, WebSearch snippets only; sources not opened):** ik_llama.cpp (fused
+  MoE, CPU FA; fork, not bit-exact), static top-k reduction (Ban&Pick, SERE), KTransformers (needs
+  AMX/AVX-512, absent on this CPU). None adopted; any would break exact-output equivalence.
+- **Reopen** the thread question only with a quieter host (native Linux, not WSL) and interleaved
+  repeats; reopen Inkling speed only with a quality gate for reduced loop/top-k.
+
 ## Suggested Next Objectives
 
 Use **Active follow-up and retained stops** in the current-state section:

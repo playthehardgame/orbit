@@ -3826,6 +3826,16 @@ Q4_K_M, tg32/48 tok/s, n=2-4 runs. The host (WSL) is noisy: stddev up to +-3 tok
 - **Literature (unverified, WebSearch snippets only; sources not opened):** ik_llama.cpp (fused
   MoE, CPU FA; fork, not bit-exact), static top-k reduction (Ban&Pick, SERE), KTransformers (needs
   AMX/AVX-512, absent on this CPU). None adopted; any would break exact-output equivalence.
+- **Single-request parallelism, measured (same day, Orbit server, 5/5 threads, batch 256/128, greedy):**
+  - **MTP on Gemma 4 26B-A4B (Q4_0, think off):** decode 11.71 tok/s with `--mtp` vs 11.65 without
+    (6 requests each, 128 tokens; ranges 11.02-12.08 vs 11.43-11.86): NO difference on this host.
+  - **One long call vs split calls (Qwen3-Coder Q4_K_M, n=1 each):** three independent ~2.7k-token
+    sections summarised in ONE call (8078-token prompt, 110 generated) took 513 s; the same work as
+    THREE separate calls (8108 prompt tokens in total, 133 generated) took 340.3 s (-34%). Per-call
+    prefill is ~25 tok/s at ~2.7k tokens vs ~16 tok/s at 8k: prefill cost per token grows with depth.
+    The split only applies to INDEPENDENT sub-tasks (no cross-section question), and the answer quality
+    of the two forms was NOT compared. Single runs on a noisy WSL host: indicative, not qualified.
+    Prefill (~16-25 tok/s here) dominates large-context requests far more than decode.
 - **Reopen** the thread question only with a quieter host (native Linux, not WSL) and interleaved
   repeats; reopen Inkling speed only with a quality gate for reduced loop/top-k.
 

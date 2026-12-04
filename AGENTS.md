@@ -3836,6 +3836,24 @@ Q4_K_M, tg32/48 tok/s, n=2-4 runs. The host (WSL) is noisy: stddev up to +-3 tok
     The split only applies to INDEPENDENT sub-tasks (no cross-section question), and the answer quality
     of the two forms was NOT compared. Single runs on a noisy WSL host: indicative, not qualified.
     Prefill (~16-25 tok/s here) dominates large-context requests far more than decode.
+- **Dense 27B (`qwen35`, hybrid: 16 full-attention blocks + 48 SSM blocks), proxy for blz-1 (2026-12-04):**
+  measured with Qwen3.8 27B UD-Q4_K_M (16.6 GB), external `llama-bench`, 8 threads: decode 2.59 +-0.04
+  tok/s (~43 GB/s effective: bandwidth-bound; prefill pp128 not usable, first-rep cold artefact
+  2.32 +-3.29). Qwen3.8 9B Q4_K_M alone: 6.92 tok/s. Because the SSM layers hold constant state, KV is
+  small (4 KV heads x 256, 16 layers): the depth slowdown seen on the MoE should be much milder here
+  (NOT measured).
+  - **Speculative decoding with the 9B as draft: NOT measured.** `llama-speculative-simple` printed
+    "speculative decoding will use checkpoints (context does not support partial sequence removal)"
+    (the recurrent layers cannot roll back); one run was killed at 900 s with no output and a second
+    took 755 s for a 66-token prefill (0.09 tok/s), so that path is not usable as run (cause not
+    established; possibly memory pressure from two models plus repack).
+  - **Estimate (NOT measured), k=3 drafts, verify pass ~0.45 s:** a 9B draft costs ~0.145 s/token, so
+    it only pays above ~0.75 acceptance (0.6 -> ~2.5 tok/s, no gain; 0.8 -> ~3.3 tok/s, +29%); a
+    ~1B same-vocabulary draft (~0.03 s/token) would give ~+55% at 0.6 acceptance. No small Qwen3.8
+    model exists on this machine.
+  - **Levers that remain for a dense model:** fewer bytes per token (a lower quant such as IQ3/Q3_K:
+    roughly +25-30% decode, quality unmeasured; blz-1 ships only Q4_K_M and Q6_K) and prompt-prefix
+    reuse (prefill is expensive on a dense 27B). Nothing was changed.
 - **Reopen** the thread question only with a quieter host (native Linux, not WSL) and interleaved
   repeats; reopen Inkling speed only with a quality gate for reduced loop/top-k.
 

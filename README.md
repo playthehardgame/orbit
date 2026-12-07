@@ -125,6 +125,7 @@ This list is not a performance ranking.
 | ScopeGuard-2 4B | Q8_0 (mradermacher GGUF; scope-guard classifier, identity only, not qualified) |
 | NousResearch Arete 27B | Q4_K_M (bartowski GGUF; applicability only, not qualified) |
 | Qwen3.8 27B TurboFCFusion Heretic NEO-CODER | Q4_K_M (DavidAU GGUF, plain non-MTP file; identity only, not qualified) |
+| Beelzebub blz-1 27B | Q4_K_M (identity only, not qualified) |
 | Gemma 4 E4B Heretic | Q4_K_M (BF16 mmproj; image/audio smoke-tested) |
 | Granite 4.2 3B | Q4_K_M, Q8_0 |
 | Granite 4.2 8B | Q4_K_M, Q6_K |
@@ -180,6 +181,14 @@ own verified profile, matched against the identity read from the real GGUF
 header. Its embedded chat template is identical to the reviewed Saluki one. It
 has not been run through Orbit: rolling route reuse, the fixed-head route
 prefix, MTP and the optional `mmproj` are all off and unqualified.
+
+Beelzebub Labs blz-1 (a 27B security-oriented Qwen3.8 finetune, Q4_K_M GGUF,
+sha256 pinned in the registry) has its own verified profile, matched against the
+identity read from the real GGUF header. Its embedded chat template is identical
+to the reviewed Saluki/Arete one. The weights are under the blz-1 license, which
+allows internal use but not hosting or embedding without a commercial license, so
+Orbit never redistributes them. Rolling route reuse, the fixed-head route prefix,
+MTP and multimodal input are all off and unqualified.
 
 DavidAU Qwen3.8 27B TurboFCFusion Heretic NEO-CODER (a Qwen3.8-27B finetune/merge,
 plain non-MTP Q4_K_M GGUF) has its own verified profile, matched against the

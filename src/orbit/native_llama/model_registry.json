@@ -291,6 +291,20 @@
         "size": 17627940768,
         "sha256": "cbdf3fa9dc50a4124977980f37da4f1fa764b0cfe800d275cd43d26ce2a81af4"
       }
+    },
+    {
+      "id": "blz-1-q4-k-m",
+      "display_name": "Beelzebub blz-1 27B",
+      "profile_id": "orbit-blz1-native-v1",
+      "backend": "native-llama",
+      "architecture": "qwen35",
+      "target": {
+        "repo": "beelzebub-labs/blz-1",
+        "file": "gguf/blz-1-Q4_K_M.gguf",
+        "cache_glob": "models--beelzebub-labs--blz-1/snapshots/*/gguf/blz-1-Q4_K_M.gguf",
+        "size": 16547400224,
+        "sha256": "a7ae2f2c0913ec80bd7c73b6e73558d51ad93de7b8013e3f12250d02e8e16d2c"
+      }
     }
   ]
 }

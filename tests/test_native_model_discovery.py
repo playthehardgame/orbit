@@ -46,7 +46,7 @@ class NativeModelDiscoveryTests(unittest.TestCase):
                 inspector=lambda _path: self.fail("no file should be inspected"),
             )
 
-        self.assertEqual(len(result.rows), 19)
+        self.assertEqual(len(result.rows), 20)
         self.assertTrue(all(row.local == "MISSING" for row in result.rows))
         self.assertTrue(all(row.support == "VERIFIED" for row in result.rows))
         self.assertEqual(
@@ -71,6 +71,7 @@ class NativeModelDiscoveryTests(unittest.TestCase):
                 "orbit download ibm-granite/granite-4.2-3b-GGUF/granite-4.2-3b-Q4_K_M.gguf",
                 "orbit download ibm-granite/granite-4.2-8b-GGUF/granite-4.2-8b-Q4_K_M.gguf",
                 "orbit download ggml-org/Inkling-2-Mini-GGUF/Inkling-2-Mini-IQ4_NL.gguf",
+                "orbit download beelzebub-labs/blz-1/gguf/blz-1-Q4_K_M.gguf",
             },
         )
 
@@ -252,7 +253,7 @@ class NativeModelDiscoveryTests(unittest.TestCase):
 
         self.assertEqual(result.metadata_inspections, 1)
         self.assertFalse(any(row.model == "other.gguf" for row in result.rows))
-        self.assertEqual(result.filesystem_scans, 21)
+        self.assertEqual(result.filesystem_scans, 22)
 
     def test_symlink_escape_is_not_inspected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

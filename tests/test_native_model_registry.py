@@ -78,6 +78,7 @@ class NativeModelRegistryTests(unittest.TestCase):
                 ("Qwen3.8 27B TurboFCFusion Heretic NEO-CODER", "orbit-qwen38-turbo-fcfusion-native-v1"),
                 ("Gemma 4 E4B Heretic", "orbit-gemma4-e4b-heretic-native-v1"),
                 ("Inkling 2 Mini", "orbit-inkling2-mini-native-v1"),
+                ("Beelzebub blz-1 27B", "orbit-blz1-native-v1"),
             ],
         )
         self.assertEqual(
@@ -177,6 +178,11 @@ class NativeModelRegistryTests(unittest.TestCase):
                     "orbit-inkling2-mini-native-v1",
                     "ggml-org/Inkling-2-Mini-GGUF",
                     "Inkling-2-Mini-IQ4_NL.gguf",
+                ),
+                (
+                    "orbit-blz1-native-v1",
+                    "beelzebub-labs/blz-1",
+                    "gguf/blz-1-Q4_K_M.gguf",
                 ),
             ],
         )

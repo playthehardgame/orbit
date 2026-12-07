@@ -3854,6 +3854,30 @@ Q4_K_M, tg32/48 tok/s, n=2-4 runs. The host (WSL) is noisy: stddev up to +-3 tok
   - **Levers that remain for a dense model:** fewer bytes per token (a lower quant such as IQ3/Q3_K:
     roughly +25-30% decode, quality unmeasured; blz-1 ships only Q4_K_M and Q6_K) and prompt-prefix
     reuse (prefill is expensive on a dense 27B). Nothing was changed.
+- **blz-1 integrated (2026-12-07), profile `orbit-blz1-native-v1`, registry id `blz-1-q4-k-m`:**
+  Beelzebub Labs blz-1 Q4_K_M (`beelzebub-labs/blz-1`, file `gguf/blz-1-Q4_K_M.gguf`, 16547400224 bytes,
+  sha256 `a7ae2f2c...6d2c` = the value published by Hugging Face, recomputed locally on the downloaded
+  file). Identity read from the real GGUF header: `general.name` "blz-1", `qwen35`, 64 blocks,
+  `general.file_type` 15, tokenizer gpt2/qwen35, template sha256 `c3cf9e34...1041` (identical to the
+  already reviewed Saluki/Arete one, so Qwen XML tool calls). Nothing is inherited: MTP, route prefix
+  reuse and multimodal are off and unqualified. License "blz-1-license": internal use only, no
+  hosting/embedding without a commercial license; weights are never redistributed. The repo is gated.
+  - **Measured live (single runs, 8 threads, WSL2):** the server loads under the verified profile
+    (`/props` `model_compatibility.verified` true; `native_backend_capabilities` shows "unsupported"
+    because that field only lists 8 profiles, same as Arete). Chat answer correct, decode 2.33-2.35
+    tok/s (consistent with the 27B proxy), prefill 6.4 tok/s (288-token prompt: 45 s to first token).
+    One tool-call probe produced a well-formed `run_command` call parsed as `tool_calls`.
+  - **NOT done:** the 24-case tool-intent live gate (needs explicit authorization; likely hours at this
+    prefill speed, unmeasured), so no PASS/FAIL claim. The repo also ships `blz-1-DFlash2-BF16.gguf`
+    (3.8 GB draft model): not tested.
+  - **Code:** `_unverified_reason` now resolves Arete and blz-1 through a table helper to keep the
+    frozen complexity ratchet; reason strings are unchanged. Tests/fixtures/README updated. Full suite:
+    122 failures + 7 errors, all in the known baseline areas (analysis_*, workflow_mode,
+    evidence_authority, bwrap) plus `test_qualification_tool_intent` offline replay, which times out
+    at 30 s because the replay takes ~4.5 minutes on the unmodified code too (pre-existing, not caused
+    by this change).
+  - **Qwen4-35B-A3B (unsloth, `qwen4exp`) was NOT added:** UD-Q4_K_M is 32.8 GiB and does not fit in
+    31 GB RAM; only downloaded files exist in `/mnt/l/models/unsloth--Qwen4-35B-A3B-GGUF`, nothing in the repo.
 - **Reopen** the thread question only with a quieter host (native Linux, not WSL) and interleaved
   repeats; reopen Inkling speed only with a quality gate for reduced loop/top-k.
 

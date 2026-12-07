@@ -107,6 +107,10 @@ IDENTITIES = [
      _meta("qwen35", mp.QWEN38_ARETE_VERIFIED_MODEL_NAME, mp.QWEN38_ARETE_VERIFIED_FILE_TYPE, "qwen35", **{
          _T + "bos_token_id": "248044", _T + "eos_token_id": "248046", _T + "padding_token_id": "248044",
          _T + "add_bos_token": "false", "qwen35.context_length": "262144", "qwen35.block_count": "64"})),
+    ("blz1", "BLZ1_OFFICIAL_TEMPLATE_SHA256",
+     _meta("qwen35", mp.BLZ1_VERIFIED_MODEL_NAME, mp.BLZ1_VERIFIED_FILE_TYPE, "qwen35", **{
+         _T + "bos_token_id": "248044", _T + "eos_token_id": "248046", _T + "padding_token_id": "248044",
+         _T + "add_bos_token": "false", "qwen35.context_length": "262144", "qwen35.block_count": "64"})),
     ("qwen38-turbo-fc", "QWEN38_TURBO_FC_OFFICIAL_TEMPLATE_SHA256",
      _meta("qwen35", mp.QWEN38_TURBO_FC_VERIFIED_MODEL_NAME, mp.QWEN38_TURBO_FC_VERIFIED_FILE_TYPE, "qwen35", **{
          _T + "bos_token_id": "248044", _T + "eos_token_id": "248046", _T + "padding_token_id": "248044",
@@ -279,7 +283,7 @@ class ModelProfileCharacterizationTests(unittest.TestCase):
         for pid in (
             mp.GEMMA4_E4B_HERETIC_PROFILE_ID, mp.GEMMA4_PROFILE_ID, mp.QWEN36_PROFILE_ID,
             mp.ORNITH15_PROFILE_ID, mp.QWEN38_PROFILE_ID, mp.QWEN38_SALUKI_PROFILE_ID,
-            mp.QWEN38_ARETE_PROFILE_ID, mp.QWEN38_TURBO_FC_PROFILE_ID,
+            mp.QWEN38_ARETE_PROFILE_ID, mp.BLZ1_PROFILE_ID, mp.QWEN38_TURBO_FC_PROFILE_ID,
             mp.QWEN38_9B_DISTILL_PROFILE_ID, mp.SCOPE_GUARD_PROFILE_ID,
             mp.QWEN38_FLASH_NEXT_PROFILE_ID, mp.LFM25_PROFILE_ID, mp.LFM25_Q8_PROFILE_ID,
             mp.LFM25_Q6_PROFILE_ID, mp.QWEN3_CODER_PROFILE_ID, mp.MINICPM5_PROFILE_ID,

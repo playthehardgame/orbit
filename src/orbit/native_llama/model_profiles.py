@@ -81,6 +81,18 @@ SCOPE_GUARD_VERIFIED_MODEL_NAME = "Scope Guard v2 4B Q 2609"
 SCOPE_GUARD_OFFICIAL_TEMPLATE_SHA256 = "8452ca85cb1e0ff04304c02f417a53305d5ba17f6eb9d5693343ad8355f985a8"
 SCOPE_GUARD_VERIFIED_FILE_TYPE = "7"
 SCOPE_GUARD_VERIFIED_QUANTIZATION = "Q8_0"
+# Beelzebub Labs blz-1 (Q4_K_M GGUF): dense `qwen35`, 27B security-oriented
+# fine-tune of Qwen3.8-27B (64 blocks, 48 recurrent + 16 full-attention). Its
+# embedded template is byte-identical (same sha256) to the Saluki/Arete one
+# already reviewed, so the Qwen XML tool-call format is the same; it is still a
+# distinct model/quantization and gets its own isolated identity, nothing
+# inherited. Text only (no mmproj shipped in the GGUF repo), no MTP, no route
+# prefix reuse until live evidence exists. Identity read from the real header.
+BLZ1_PROFILE_ID = "orbit-blz1-native-v1"
+BLZ1_VERIFIED_MODEL_NAME = "blz-1"
+BLZ1_OFFICIAL_TEMPLATE_SHA256 = "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+BLZ1_VERIFIED_FILE_TYPE = "15"
+BLZ1_VERIFIED_QUANTIZATION = "Q4_K_M"
 QWEN38_9B_DISTILL_PROFILE_ID = "orbit-qwen38-9b-distill-native-v1"
 QWEN38_9B_DISTILL_VERIFIED_MODEL_NAME = "Qwen3.8 9B"
 QWEN38_9B_DISTILL_OFFICIAL_TEMPLATE_SHA256 = "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715"
@@ -381,6 +393,7 @@ VERIFIED_NATIVE_MODEL_IDENTITIES = (
     VerifiedNativeModelIdentity(
         QWEN38_TURBO_FC_PROFILE_ID, QWEN38_TURBO_FC_VERIFIED_MODEL_NAME, "qwen35"
     ),
+    VerifiedNativeModelIdentity(BLZ1_PROFILE_ID, BLZ1_VERIFIED_MODEL_NAME, "qwen35"),
     VerifiedNativeModelIdentity(
         SCOPE_GUARD_PROFILE_ID, SCOPE_GUARD_VERIFIED_MODEL_NAME, "qwen35"
     ),
@@ -840,6 +853,53 @@ def _match_qwen38_turbo_fc(probe: _Probe) -> NativeModelProfile | None:
     return None
 
 
+def _match_blz1(probe: _Probe) -> NativeModelProfile | None:
+    architecture = probe.architecture
+    tokenizer_model = probe.tokenizer_model
+    tokenizer_pre = probe.tokenizer_pre
+    model_name = probe.model_name
+    file_type = probe.file_type
+    template_hash = probe.template_hash
+    metadata = probe.metadata
+    blz1_identity = (
+        architecture == "qwen35"
+        and model_name == BLZ1_VERIFIED_MODEL_NAME
+        and tokenizer_model == "gpt2"
+        and tokenizer_pre == "qwen35"
+        and file_type == BLZ1_VERIFIED_FILE_TYPE
+        and metadata.get("tokenizer.ggml.bos_token_id", "").strip() == "248044"
+        and metadata.get("tokenizer.ggml.eos_token_id", "").strip() == "248046"
+        and metadata.get("tokenizer.ggml.padding_token_id", "").strip() == "248044"
+        and metadata.get("tokenizer.ggml.add_bos_token", "").strip().lower() in ("", "false")
+        and metadata.get("qwen35.context_length", "").strip() == "262144"
+        and metadata.get("qwen35.block_count", "").strip() == "64"
+        and "qwen35.nextn_predict_layers" not in metadata
+        and template_hash == BLZ1_OFFICIAL_TEMPLATE_SHA256
+    )
+    if blz1_identity:
+        return NativeModelProfile(
+            profile_id=BLZ1_PROFILE_ID,
+            family="blz-1",
+            model_name=model_name,
+            architecture=architecture,
+            renderer="llama.cpp-jinja",
+            reasoning_protocol="qwen-think",
+            tool_call_protocol="qwen3.6-xml",
+            history_serialization="qwen-leading-system-only",
+            verified=True,
+            failure_reason=None,
+            template_source="gguf-embedded-reviewed",
+            template_sha256=template_hash,
+            supported_capabilities=TEXT_CAPABILITIES,
+            thinking_supported=True,
+            mtp_supported=False,
+            gemma_prefix_reuse_supported=False,
+            verified_quantization=BLZ1_VERIFIED_QUANTIZATION,
+            route_prefix_reuse_supported=False,
+        )
+    return None
+
+
 def _match_qwen38_9b_distill(probe: _Probe) -> NativeModelProfile | None:
     architecture = probe.architecture
     tokenizer_model = probe.tokenizer_model
@@ -1268,6 +1328,7 @@ _PROFILE_MATCHERS = (
     _match_qwen38_saluki,
     _match_qwen38_arete,
     _match_qwen38_turbo_fc,
+    _match_blz1,
     _match_qwen38_9b_distill,
     _match_scope_guard,
     _match_qwen38_flash_next,
@@ -1322,6 +1383,36 @@ def detect_native_model_profile(metadata: Mapping[str, str], template: str) -> N
     )
 
 
+def _qwen35_table_identity(model_name: str) -> tuple[str, str, str] | None:
+    """(reason prefix, verified file_type, pinned template sha256) of a qwen35
+    model whose drift reasons are table-driven. Read at call time so a patched
+    module constant is honoured; strings match the prior inline form."""
+    if model_name == QWEN38_ARETE_VERIFIED_MODEL_NAME:
+        return (
+            "qwen38_arete", QWEN38_ARETE_VERIFIED_FILE_TYPE, QWEN38_ARETE_OFFICIAL_TEMPLATE_SHA256
+        )
+    if model_name == BLZ1_VERIFIED_MODEL_NAME:
+        return ("blz1", BLZ1_VERIFIED_FILE_TYPE, BLZ1_OFFICIAL_TEMPLATE_SHA256)
+    return None
+
+
+def _qwen35_identity_reason(
+    entry: tuple[str, str, str],
+    tokenizer_model: str,
+    tokenizer_pre: str,
+    file_type: str,
+    template_hash: str,
+) -> str:
+    prefix, verified_file_type, template_sha256 = entry
+    if tokenizer_model != "gpt2" or tokenizer_pre != "qwen35":
+        return f"{prefix}_tokenizer_identity_mismatch"
+    if file_type != verified_file_type:
+        return f"{prefix}_quantization_identity_mismatch"
+    if template_hash != template_sha256:
+        return f"{prefix}_template_identity_mismatch"
+    return f"{prefix}_metadata_identity_mismatch"
+
+
 def _unverified_reason(
     *,
     architecture: str,
@@ -1368,14 +1459,11 @@ def _unverified_reason(
             if template_hash != QWEN38_SALUKI_OFFICIAL_TEMPLATE_SHA256:
                 return "qwen38_saluki_template_identity_mismatch"
             return "qwen38_saluki_metadata_identity_mismatch"
-        if model_name == QWEN38_ARETE_VERIFIED_MODEL_NAME:
-            if tokenizer_model != "gpt2" or tokenizer_pre != "qwen35":
-                return "qwen38_arete_tokenizer_identity_mismatch"
-            if file_type != QWEN38_ARETE_VERIFIED_FILE_TYPE:
-                return "qwen38_arete_quantization_identity_mismatch"
-            if template_hash != QWEN38_ARETE_OFFICIAL_TEMPLATE_SHA256:
-                return "qwen38_arete_template_identity_mismatch"
-            return "qwen38_arete_metadata_identity_mismatch"
+        table_entry = _qwen35_table_identity(model_name)
+        if table_entry is not None:
+            return _qwen35_identity_reason(
+                table_entry, tokenizer_model, tokenizer_pre, file_type, template_hash
+            )
         if model_name == QWEN38_TURBO_FC_VERIFIED_MODEL_NAME:
             if tokenizer_model != "gpt2" or tokenizer_pre != "qwen35":
                 return "qwen38_turbo_fc_tokenizer_identity_mismatch"

@@ -3867,9 +3867,14 @@ Q4_K_M, tg32/48 tok/s, n=2-4 runs. The host (WSL) is noisy: stddev up to +-3 tok
     because that field only lists 8 profiles, same as Arete). Chat answer correct, decode 2.33-2.35
     tok/s (consistent with the 27B proxy), prefill 6.4 tok/s (288-token prompt: 45 s to first token).
     One tool-call probe produced a well-formed `run_command` call parsed as `tool_calls`.
-  - **NOT done:** the 24-case tool-intent live gate (needs explicit authorization; likely hours at this
-    prefill speed, unmeasured), so no PASS/FAIL claim. The repo also ships `blz-1-DFlash2-BF16.gguf`
-    (3.8 GB draft model): not tested.
+  - **24-case tool-intent live gate (2026-12-09, authorized by the operator): FAIL, 12/24**
+    (`false_execution 0`, `wrong_tool 0`, `missed_execution 1`, `invalid_route_protocol 12`); 11 of 12
+    TOOL cases pass, 1 of 12 CHAT cases passes: for knowledge/explanation questions the model answers
+    directly in the ROUTE phase instead of emitting `{"route":"CHAT"}`. Single run, nothing tuned,
+    ~1 h (prefill ~7.2 tok/s on a ~1070-token route prompt). Run through an external wait-for-idle
+    wrapper because the strict idle check failed on a slow model; the harness itself is unmodified.
+    Details: [docs/checkpoints/blz1-tool-intent-gate.md](docs/checkpoints/blz1-tool-intent-gate.md).
+    The model is not promoted. The repo also ships `blz-1-DFlash2-BF16.gguf` (3.8 GB draft model): not tested.
   - **Code:** `_unverified_reason` now resolves Arete and blz-1 through a table helper to keep the
     frozen complexity ratchet; reason strings are unchanged. Tests/fixtures/README updated. Full suite:
     122 failures + 7 errors, all in the known baseline areas (analysis_*, workflow_mode,
